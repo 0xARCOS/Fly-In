@@ -2,6 +2,13 @@
 
 # Fly-In GitHub Version
 
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![pygame-ce](https://img.shields.io/badge/pygame--ce-2D-6CBB3C?style=for-the-badge&logo=python&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+![42](https://img.shields.io/badge/42-School-000000?style=for-the-badge&logo=42&logoColor=white)
+
+> Enrutado cooperativo de un enjambre de drones con WHCA\* sobre un grafo de zonas con capacidad limitada, con visualización en pygame. (README en inglés, como pide el subject de 42; la documentación en español está en [`entrega/`](entrega/README.md).)
+
 > Route a whole swarm of drones from `start_hub` to `end_hub` through a graph
 > of capacity-limited zones in as few turns as possible — and watch it happen.
 
@@ -312,7 +319,7 @@ and connection after each turn.
   test plan, a build guide and a narrative per stage, flow diagrams, the
   defense documents and the subject itself.
 
-**How AI was used.** Claude (Anthropic) was used as a pair programmer:
+**How AI was used.** An AI assistant was used as a pair programmer:
 
 - to write and maintain the Spanish documentation in `entrega/` (the build
   guides for each stage and the narrative documents);
@@ -354,3 +361,7 @@ for SP00–SP11, flow diagrams for the entire system, the visual architecture
 with citations, a checklist against the evaluation sheet, the
 `--capacity-info` live-coding guide and a changelog
 ([`entrega/CAMBIOS.md`](entrega/CAMBIOS.md)).
+
+## Author
+
+Ariel Arcos — [@0xARCOS](https://github.com/0xARCOS)
