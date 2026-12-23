@@ -14,6 +14,24 @@
 
 ![The Fly-In pygame window: the challenger map, turn 12](entrega/img/window_challenger.png)
 
+## See the algorithm think
+
+[`docs/index.html`](docs/index.html) is an interactive explanation of WHCA\*
+in one self-contained file: download it and open it in any browser.
+
+![Space-time view: every ribbon is a reserved route and height is time](docs/space-time.png)
+
+The map is the floor and **time goes up**, so each reserved route is a ribbon
+climbing through future turns. It has four steps: what happens if the drones
+ignore each other, how reservations share the space, how A\* looks for a gap
+(every state it tries and every move it discards, and why), and the whole run.
+
+The data is not a mock-up: `showcase/export.py` runs the real pathfinder and
+only takes notes. `make showcase` rebuilds the page. The interface is in
+Spanish. This page belongs to the `linkedin` branch, which is for presenting
+the project, and was built with AI assistance; it is not part of the 42
+submission.
+
 ## Description
 
 Fly-In reads a map of **zones** (nodes with a type, coordinates and a

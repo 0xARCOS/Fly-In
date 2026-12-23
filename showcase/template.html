@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fly-In: así planifica un enjambre de drones</title>
+<meta name="description" content="Visualizador interactivo de WHCA*: 25 drones cruzan una red estrecha reservando su sitio en el espacio y en el tiempo.">
+<style>
+@font-face{font-family:B612;font-weight:400;src:url(data:font/woff2;base64,FONT_400) format("woff2")}
+@font-face{font-family:B612;font-weight:700;src:url(data:font/woff2;base64,FONT_700) format("woff2")}
+:root{--night:#050a20;--deck:#0c1536;--line:#2b3a7d;--ink:#e9edff;--soft:#a3aed8;
+--cyan:#00ffd0;--amber:#ff9d2e;--pink:#ff5fdc;--red:#ff5566;--gold:#ffd84a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--night);color:var(--ink);font:400 16px/1.5 B612,Verdana,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.app{display:grid;height:100%;grid-template:auto 1fr auto/minmax(0,1fr) 372px;grid-template-areas:"top top" "stage side" "time side"}
+header{grid-area:top;display:flex;align-items:center;gap:28px;padding:14px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:23px;line-height:1.2;font-weight:700;white-space:nowrap}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--soft)}
+nav button:hover{color:var(--ink)}
+nav button[aria-current=step]{color:var(--ink);border-color:var(--cyan)}
+nav b{color:var(--cyan);margin-right:7px}
+.pick{display:flex;align-items:center;gap:9px;color:var(--soft);font-size:14px}
+select{background:var(--deck);border:1px solid var(--line);border-radius:4px;padding:7px 9px;color:var(--ink)}
+.stage{grid-area:stage;position:relative;min-height:0;min-width:0;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+canvas.drag{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;background:var(--deck);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;line-height:1.4;white-space:nowrap;display:none}
+.view{position:absolute;right:18px;top:16px;display:flex;border:1px solid var(--line);border-radius:4px;background:var(--deck)}
+.view button{background:none;border:0;padding:7px 13px;font-size:14px;color:var(--soft)}
+.view button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+aside{grid-area:side;border-left:1px solid var(--line);background:var(--deck);padding:24px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+h2{font-size:23px;line-height:1.25}
+aside p{color:var(--soft)}
+aside p strong{color:var(--ink);font-weight:700}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:baseline}
+.nums dt{font-size:29px;font-weight:700;line-height:1.25;text-align:right;font-variant-numeric:tabular-nums}
+.nums dd{color:var(--soft);font-size:14px}
+ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
+li{display:flex;gap:9px;align-items:baseline}
+li i{flex:none;width:31px;height:20px;line-height:20px;border-radius:10px;font-style:normal;font-size:12px;font-weight:700;color:#050a20;text-align:center}
+.squad{display:flex;flex-wrap:wrap;gap:6px}
+.squad button{width:33px;height:27px;border-radius:14px;border:2px solid transparent;font-size:12px;font-weight:700;color:#050a20;padding:0}
+.squad button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--deck),0 0 14px 3px currentColor}
+.squad button:disabled{opacity:.22;cursor:default}
+.next{align-self:flex-start;background:var(--cyan);color:#04121a;border:0;border-radius:4px;font-weight:700;padding:11px 18px;margin-top:auto}
+.next:hover{background:#7dffe6}
+.time{grid-area:time;display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:center;padding:12px 24px 14px;border-top:1px solid var(--line)}
+#play{width:104px;background:none;border:1px solid var(--cyan);color:var(--cyan);border-radius:4px;padding:8px 0}
+#play:hover{background:#00ffd01f}
+#clock{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;min-width:128px}
+.track{position:relative;padding-top:12px}
+.track input{width:100%;accent-color:var(--cyan);display:block;margin:0}
+.track span{position:absolute;top:0;width:3px;height:9px;margin-left:-1px;background:var(--pink);border-radius:1px}
+@media(max-width:860px){
+ body{overflow:auto}
+ .app{height:auto;grid-template:auto 56vh auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "time" "side"}
+ header{flex-wrap:wrap;gap:10px;padding:12px 16px}
+ nav{order:3;flex:0 0 100%;min-width:0;justify-content:space-between;gap:0}
+ nav button{padding:8px 3px;white-space:nowrap;font-size:13px}nav b{margin-right:4px}
+ .pick{margin-left:auto}.pick span{display:none}select{max-width:190px}
+ aside{border:0;border-top:1px solid var(--line);padding:20px 16px 32px}
+ .time{padding:12px 16px;gap:12px}#clock{min-width:104px;font-size:18px}#play{width:88px}
+ .stage{touch-action:pan-y}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>Fly-In</h1>
+ <nav aria-label="Explicación"></nav>
+ <label class="pick"><span>Mapa</span><select id="map"></select></label>
+</header>
+<div class="stage"><canvas id="c" role="img" aria-label="Mapa animado de los drones. El panel lateral describe lo que ocurre."></canvas>
+ <div class="view" role="group" aria-label="Vista"><button data-tilt="0">Mapa</button><button data-tilt="1">Espacio-tiempo</button></div>
+ <div id="tip"></div></div>
+<div class="time"><button id="play">Pausar</button><div id="clock"></div>
+ <div class="track"><div id="ticks"></div><input id="seek" type="range" min="0" step="0.01" aria-label="Turno"></div></div>
+<aside id="side"></aside>
+</div>
+<script>
+"use strict";
+const DATA=/*DATA*/null;
+const $=s=>document.querySelector(s),cv=$("#c"),g=cv.getContext("2d"),TAU=Math.PI*2;
+const C={night:"#050a20",line:"#3c50ad",ink:"#e9edff",soft:"#a3aed8",cyan:"#00ffd0",amber:"#ff9d2e",pink:"#ff5fdc",red:"#ff5566",gold:"#ffd84a"};
+const col=d=>`rgb(${DATA.colors[d-1]})`,cola=(d,a)=>`rgba(${DATA.colors[d-1]},${a})`;
+const chip=d=>`<i style="background:${col(d)}">D${d}</i>`;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),plural=(n,a,b)=>n+" "+(n===1?a:b);
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ---------- datos derivados ---------- */
+function prepare(m){
+  const byDrone={};
+  for(const s of m.searches)(byDrone[s.d]??=[]).push(s);
+  m.starts=[...new Set(m.searches.map(s=>s.s))];
+  m.by=byDrone;m.path={};m.done={};
+  for(let d=1;d<=m.drones;d++){
+    const k=[[0,m.start]];
+    byDrone[d].forEach((s,i)=>{
+      const until=byDrone[d][i+1]?.s??Infinity;
+      for(const [z,t,c] of s.p){if(t>until)break;k.push([t,z,c])}
+    });
+    m.path[d]=k;m.done[d]=k.find(q=>q[1]===m.goal)?.[0]??Infinity;
+  }
+  m.lone=[[0,m.start],...m.alone.map(([z,t,c])=>[t,z,c])];
+  m.loneEnd=m.lone.at(-1)[0];
+  const h=Array(m.zones.length).fill(Infinity);h[m.goal]=0;
+  for(let n=0;n<m.zones.length;n++)for(const [a,b] of m.links)for(const [u,v] of [[a,b],[b,a]])
+    if(m.zones[v].k!=="blocked")h[u]=Math.min(h[u],h[v]+(m.zones[v].k==="restricted"?2:1));
+  m.h=h;
+  const xs=m.zones.map(z=>z.x),ys=m.zones.map(z=>z.y);
+  m.box=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+  /* La búsqueda más instructiva: con rechazos, un rodeo o espera, y corta. */
+  m.best=m.searches.map((s,i)=>[s,i])
+    .sort((a,b)=>score(b[0])-score(a[0]))[0]?.[1]??0;
+  function score(s){
+    const moves=new Set(s.p.map(q=>q[0])).size,n=s.x.length;
+    const waits=s.p.filter((q,i)=>q[0]===(i?s.p[i-1][0]:s.z)).length;
+    return Math.min(n,34)*.12+Math.min(s.r.length,24)*.1+Math.min(moves,5)*.7+(waits?2.5:0)-Math.max(0,n-48)*.12-(s.z===m.start?1.5:0);
+  }
+}
+DATA.maps.forEach(prepare);
+
+/* ---------- estado ---------- */
+const S={map:0,step:0,t:0,playing:!calm,tilt:0,tiltTo:0,user:0,search:-1,st:0,hover:-1};
+let M=DATA.maps[0],W=0,H=0,R=12,now=0,panelKey="";
+const alone=()=>S.step===0,endT=()=>alone()?M.loneEnd:M.turns;
+
+function occupancy(t){ /* zona -> drones en el instante entero t */
+  const o={};
+  for(let d=1;d<=M.drones;d++){
+    const k=alone()?M.lone:M.path[d],q=k.findLast(e=>e[0]<=t),n=k[k.indexOf(q)+1];
+    if(n&&n[0]>t+0&&n[2]===2&&t>n[0]-2)continue; /* en el aire */
+    (o[q[1]]??=[]).push(d);
+  }
+  return o;
+}
+
+/* ---------- proyección ortográfica ---------- */
+const V={};
+function layout(){
+  const r=cv.parentElement.getBoundingClientRect(),q=window.devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;g.setTransform(q,0,0,q,0,0);
+  const [x0,x1,y0,y1]=M.box,sx=(W-110)/Math.max(1,x1-x0),sy=(H-190)/Math.max(1,y1-y0);
+  V.cx=(x0+x1)/2;V.cy=(y0+y1)/2;
+  V.kx=Math.min(sx,sy*2.6,190);V.ky=Math.min(sy,V.kx*3,130);
+  R=clamp(Math.min(V.kx,V.ky)*.29,8,21);
+}
+function camera(){
+  const e=S.tilt*S.tilt*(3-2*S.tilt);
+  V.p=Math.PI/2-e*(Math.PI/2-.47);V.yaw=e*(-.27+S.user);
+  V.sin=Math.sin(V.p);V.cos=Math.cos(V.p);V.k=1-.13*e;
+  V.th=H*.058;V.oy=H*(.5+.24*e)+8;V.e=e;
+}
+function world(z,d,room=true){
+  const a=M.zones[z],w=[(a.x-V.cx)*V.kx,(a.y-V.cy)*V.ky];
+  if(d){
+    const hub=!a.c||alone();
+    const r=hub?3+Math.sqrt(d)*R*.42:a.c>1?R*.42:0,f=d*2.39996;
+    w[0]+=Math.cos(f)*r;w[1]+=Math.sin(f)*r;
+  }
+  return w;
+}
+function P(w,up=0){
+  const c=Math.cos(V.yaw),s=Math.sin(V.yaw),x=w[0]*c-w[1]*s,y=w[0]*s+w[1]*c;
+  return [W/2+x*V.k,V.oy-y*V.sin*V.k-up*V.th*V.cos];
+}
+function along(knots,d,t){ /* posición en un instante cualquiera */
+  let i=knots.findIndex(k=>k[0]>t);
+  if(i<0)return world(knots.at(-1)[1],d);
+  if(i===0)return world(knots[0][1],d);
+  const a=knots[i-1],b=knots[i],f=(t-a[0])/(b[0]-a[0]),p=world(a[1],d),q=world(b[1],d);
+  return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+}
+
+/* ---------- pinceles ---------- */
+function stroke(points,color,width,dash){
+  g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+  g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);
+}
+function glowLine(points,color,soft,width){stroke(points,soft,width*4.5);stroke(points,color,width)}
+const halos={};
+function halo(p,color,r,alpha=1){
+  const key=color+"|"+Math.round(r);let h=halos[key];
+  if(!h){h=halos[key]=document.createElement("canvas");const n=Math.ceil(r)*2;h.width=h.height=n;
+    const x=h.getContext("2d"),q=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+    x.fillStyle=color;x.beginPath();x.arc(n/2,n/2,n/2,0,TAU);x.fill();
+    q.addColorStop(0,"rgba(0,0,0,.75)");q.addColorStop(.35,"rgba(0,0,0,.28)");q.addColorStop(1,"rgba(0,0,0,0)");
+    x.globalCompositeOperation="destination-in";x.fillStyle=q;x.fillRect(0,0,n,n)}
+  g.globalAlpha=alpha;g.drawImage(h,p[0]-r,p[1]-r,r*2,r*2);g.globalAlpha=1;
+}
+function hexagon(z,r,up=0){
+  const w=world(z);g.beginPath();
+  for(let i=0;i<6;i++){const a=i*TAU/6+TAU/12,p=P([w[0]+Math.cos(a)*r,w[1]+Math.sin(a)*r],up);i?g.lineTo(...p):g.moveTo(...p)}
+  g.closePath();
+}
+function text(s,x,y,color,size=13,align="center",bold=true){
+  g.font=`${bold?700:400} ${size}px B612,Verdana,sans-serif`;g.textAlign=align;g.textBaseline="middle";
+  g.lineJoin="round";g.lineWidth=4;g.strokeStyle=C.night;g.strokeText(s,x,y);g.fillStyle=color;g.fillText(s,x,y);
+}
+function droneIcon(p,d,r,on=true){
+  halo(p,col(d),r*3.1,on?1:.35);
+  g.strokeStyle=on?"rgba(255,255,255,.62)":cola(d,.5);g.lineWidth=1;
+  if(r>5.5)for(let i=0;i<4;i++){
+    const a=Math.PI/4+i*Math.PI/2,x=p[0]+Math.cos(a)*r*1.42,y=p[1]+Math.sin(a)*r*1.3;
+    const b=now*.02*(i%2?1:-1)+i;
+    g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(x,y);g.stroke();
+    g.beginPath();g.ellipse(x,y,r*.46,r*.15,b,0,TAU);g.stroke();
+  }
+  g.beginPath();g.arc(p[0],p[1],r,0,TAU);g.fillStyle=col(d);g.globalAlpha=on?1:.5;g.fill();g.globalAlpha=1;
+  if(r>6.5){g.fillStyle=C.night;g.font=`700 ${Math.round(r*1.05)}px B612,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(d,p[0],p[1]+.5)}
+}
+
+/* ---------- escena ---------- */
+function floor(){
+  const e=V.e,hx=Math.max(W*(.52-.06*e),(M.box[1]-M.box[0])*V.kx/2+R*4.6),hy=(M.box[3]-M.box[2])*V.ky/2+R*3.4;
+  const n=16,mm=8;
+  g.globalAlpha=.32;
+  for(let i=0;i<=n;i++){const x=-hx+2*hx*i/n;stroke([P([x,-hy]),P([x,hy])],"#1c2a66",1)}
+  for(let i=0;i<=mm;i++){const y=-hy+2*hy*i/mm;stroke([P([-hx,y]),P([hx,y])],"#1c2a66",1)}
+  g.globalAlpha=1;
+  if(e<.05)return;
+  const w=M.window;g.globalAlpha=e;
+  const q=[[-hx,hy],[hx,hy]];
+  for(let i=1;i<=w;i++)stroke(q.map(p=>P(p,i)),i===w?"rgba(255,95,220,.65)":"rgba(70,92,190,.28)",i===w?1.5:1,i===w?[7,6]:null);
+  stroke([P(q[0]),P(q[0],w)],"rgba(70,92,190,.45)",1);
+  const base=Math.floor(S.search>=0?M.searches[S.search].s:S.t);
+  for(let i=0;i<=w;i+=2){const p=P(q[0],i);text(i?"turno "+(base+i):"ahora",Math.max(p[0]-9,58),p[1],i===w?C.pink:i?C.soft:C.cyan,12,"right",false)}
+  g.globalAlpha=1;
+}
+function network(occ){
+  for(const [a,b] of M.links){
+    const danger=M.zones[a].k==="restricted"||M.zones[b].k==="restricted";
+    stroke([P(world(a)),P(world(b))],danger?"rgba(255,157,46,.42)":"rgba(84,108,220,.6)",danger?1.5:2,danger?[6,6]:null);
+  }
+  const lit=S.hover;
+  M.zones.forEach((z,i)=>{
+    const n=(occ[i]||[]).length,over=z.c&&n>z.c,full=z.c&&n>=z.c,hub=i===M.start||i===M.goal,p=P(world(i));
+    const tone=over?C.red:hub?(i===M.start?"#58ff9b":C.cyan):z.k==="restricted"?C.amber:z.k==="priority"?C.gold:z.k==="blocked"?"#57608c":"#8ea0f5";
+    if(hub||over||i===lit)halo(p,tone,R*(over?4.4:3.1),over?.75+.25*Math.sin(now*.008):.65);
+    if(V.e>.3&&!hub&&z.k!=="blocked"){g.globalAlpha=(V.e-.3)*.45;stroke([p,P(world(i),M.window)],"#3a4ca3",1);g.globalAlpha=1}
+    hexagon(i,hub?R*1.35:R);g.fillStyle=over?"#4a1230":full&&!hub?"#26367f":"#0f1a45";g.fill();
+    g.strokeStyle=tone;g.lineWidth=hub?2.6:full?2.4:1.5;
+    if(z.k==="restricted")g.setLineDash([4,3]);g.stroke();g.setLineDash([]);
+    if(z.k==="priority"&&!n){g.fillStyle=C.gold;g.beginPath();for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,r=(j%2?.2:.46)*R;g[j?"lineTo":"moveTo"](p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r*Math.max(.5,V.sin))}g.fill()}
+    if(z.k==="blocked"){const r=R*.4;stroke([[p[0]-r,p[1]-r*V.sin],[p[0]+r,p[1]+r*V.sin]],tone,2);stroke([[p[0]+r,p[1]-r*V.sin],[p[0]-r,p[1]+r*V.sin]],tone,2)}
+    if(hub)text(i===M.start?"Salida":"Meta",p[0],p[1]+R*1.45*Math.max(.62,V.sin)+(i===M.start?14+(1-V.e)*R*1.7:14),tone,14);
+  });
+}
+function ribbon(d,from,knots,alpha,width){ /* reservas futuras: suben con el tiempo */
+  const pts=[P(along(knots,d,from),0)];
+  let last=from;
+  for(const k of knots){if(k[0]<=from)continue;pts.push(P(world(k[1],d),k[0]-from));last=k[0]}
+  if(pts.length<2)return;
+  g.globalAlpha=alpha;g.globalCompositeOperation="lighter";
+  glowLine(pts,cola(d,.95),cola(d,.13),width);g.globalCompositeOperation="source-over";
+  pts.slice(1).forEach(p=>{g.beginPath();g.arc(p[0],p[1],width*1.35,0,TAU);g.fillStyle=col(d);g.fill()});
+  g.globalAlpha=1;
+}
+function activePlan(d,t){
+  const s=M.by[d].findLast(q=>q.s<=t+1e-6);
+  return [[s.s,s.z],...s.p.map(([z,a,c])=>[a,z,c])];
+}
+function drawRun(){
+  const t=S.t,occ=occupancy(Math.round(t));
+  floor();network(occ);
+  if(V.e>.08&&!alone())for(let d=1;d<=M.drones;d++)if(M.done[d]>t)ribbon(d,t,activePlan(d,t),V.e*.9,1.7);
+  if(!alone())for(const s of M.starts){const a=t-s;if(a>=0&&a<.75&&t>0){
+    const p=P([0,0]);g.globalAlpha=(1-a/.75)*.55;g.beginPath();g.ellipse(p[0],p[1],W*.6*a/.75,W*.6*a/.75*V.sin,0,0,TAU);g.strokeStyle=C.pink;g.lineWidth=2;g.stroke();g.globalAlpha=1}}
+  const r=clamp(R*.74,5.6,11);
+  for(let d=M.drones;d>0;d--){
+    const k=alone()?M.lone:M.path[d],end=alone()?M.loneEnd:M.done[d];
+    if(t>=end&&!(alone()))continue;
+    const p=P(along(k,d,t));
+    if(!alone()&&V.e<.5)for(let j=5;j>0;j--){const q=P(along(k,d,Math.max(0,t-j*.11)));g.globalAlpha=.32-j*.05;g.beginPath();g.arc(q[0],q[1],r*.55,0,TAU);g.fillStyle=col(d);g.fill();g.globalAlpha=1}
+    droneIcon(p,d,r);
+  }
+  if(alone()&&Math.abs(t-Math.round(t))<.3)for(const z in occ){const c=M.zones[z].c,n=occ[z].length;if(c&&n>c){const p=P(world(+z));text(`${n} drones, cabe${c>1?"n":""} ${c}`,p[0],p[1]-R*4.6,C.red,16)}}
+  if(!alone()){const n=delivered(t),p=P(world(M.goal));text(n,p[0],p[1],"#fff",R*1.05)}
+}
+const delivered=t=>Object.values(M.done).filter(q=>q<=t).length;
+
+/* ---------- reproducción de una búsqueda ---------- */
+const SEARCH=6.5,SHOW=1.6;
+function phase(){
+  const s=M.searches[S.search],n=s.x.length,f=clamp((S.st-.7)/SEARCH,0,1);
+  return {s,n:Math.round(n*f),f,out:clamp((S.st-.7-SEARCH)/SHOW,0,1)};
+}
+function drawSearch(){
+  const {s,n,out}=phase(),t=s.s,occ=occupancy(t);
+  floor();network(occ);
+  /* Los que ya planificaron son obstáculos; los demás, de momento, no se mueven. */
+  for(let d=1;d<=M.drones;d++){
+    if(d===s.d||M.done[d]<=t)continue;
+    const own=M.by[d].findLast(q=>q.s<=t),planned=own.s<t||d<s.d;
+    if(planned)ribbon(d,t,activePlan(d,t),.36,1.4);
+    else if(own.z!==M.start){const w=world(own.z,d);g.globalAlpha=.3;stroke([P(w),P(w,M.window)],cola(d,1),2,[2,4]);g.globalAlpha=1}
+  }
+  for(let d=M.drones;d>0;d--)if(M.done[d]>t&&d!==s.d)droneIcon(P(along(M.path[d],d,t)),d,clamp(R*.42,5,7),false);
+  const at=(z,u)=>P(world(z),u-t),fade=1-out*.72;
+  g.globalAlpha=fade;
+  for(let i=0;i<n;i++){const [z,u,q]=s.x[i],p=at(z,u);if(q>=0){const o=s.x[q];stroke([at(o[0],o[1]),p],"rgba(0,255,208,.42)",1.3)}}
+  for(const [i,z] of s.r){if(i>=n)break;
+    const o=s.x[i],cost=M.zones[z].k==="restricted"?2:1,a=at(o[0],o[1]),b=at(z,o[1]+cost),m=[a[0]+(b[0]-a[0])*.62,a[1]+(b[1]-a[1])*.62],fresh=n-i<5;
+    stroke([a,m],fresh?C.red:"rgba(255,85,102,.33)",fresh?2:1);
+    const q=fresh?4.5:2.6;stroke([[m[0]-q,m[1]-q],[m[0]+q,m[1]+q]],C.red,fresh?2.2:1.2);stroke([[m[0]+q,m[1]-q],[m[0]-q,m[1]+q]],C.red,fresh?2.2:1.2);
+  }
+  for(let i=0;i<n;i++){const [z,u]=s.x[i],p=at(z,u);g.beginPath();g.arc(p[0],p[1],i===n-1&&!out?5.5:2.8,0,TAU);g.fillStyle=i===n-1&&!out?"#fff":C.cyan;g.fill()}
+  g.globalAlpha=1;
+  if(n&&!out)halo(at(...s.x[n-1]),C.cyan,24);
+  if(out){
+    const pts=[at(s.z,t),...s.p.map(([z,u])=>at(z,u))],full=(pts.length-1)*out,i=Math.floor(full),cut=pts.slice(0,i+1);
+    if(i<pts.length-1){const f=full-i;cut.push([pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f])}
+    glowLine(cut,"#fff",cola(s.d,.42),3);
+    cut.forEach(p=>{g.beginPath();g.arc(p[0],p[1],4.2,0,TAU);g.fillStyle=col(s.d);g.fill();g.strokeStyle="#fff";g.lineWidth=1.3;g.stroke()});
+  }
+  droneIcon(at(s.z,t),s.d,10);
+}
+
+/* ---------- textos ---------- */
+const name=z=>M.zones[z].n;
+const STEPS=[["El problema","play"],["El tiempo","play"],["La búsqueda","search"],["El resultado","play"]];
+function waitReason(d,t){
+  const s=M.by[d].findLast(q=>q.s<=t),k=M.path[d],z=k.findLast(q=>q[0]<=t)[1];
+  const hit=s.r.filter(q=>{const o=s.x[q[0]];return o[0]===z&&o[1]===t}).sort((a,b)=>M.h[a[1]]-M.h[b[1]])[0];
+  if(!hit||M.h[hit[1]]>=M.h[z])return "espera su turno";
+  return hit[2]===0?`espera: ${name(hit[1])} estará ocupada`+(hit[3].length?` por D${hit[3][0]}`:""):hit[2]===1?`espera: el paso a ${name(hit[1])} lo usa D${hit[3][0]}`:`espera: otro dron viene de frente desde ${name(hit[1])}`;
+}
+function events(t){
+  const move=[],wait=[];
+  for(let d=1;d<=M.drones;d++){
+    if(M.done[d]<=t)continue;
+    const k=M.path[d],i=k.findIndex(q=>q[0]>t);if(i<0)continue;
+    const a=k[i-1],b=k[i];
+    if(a[1]===b[1]){if(a[1]!==M.start)wait.push([d,waitReason(d,t)])}
+    else if(b[1]===M.goal)move.unshift([d,"llega a la meta"]);
+    else move.push([d,(b[2]===2?"vuela dos turnos hacia ":"avanza a ")+name(b[1])]);
+  }
+  return [...wait.slice(0,4),...move].slice(0,6).map(([d,s])=>`<li>${chip(d)}<span>${s}</span></li>`).join("");
+}
+function route(s){
+  const out=[];let z=s.z,w=0;
+  const flush=()=>{if(w)out.push("espera "+plural(w,"turno","turnos"));w=0};
+  for(const [n] of s.p){if(n===z)w++;else{flush();out.push(n===M.goal?"la meta":name(n));z=n}}
+  flush();return out.join(", ");
+}
+function panel(){
+  let key,html;const next=(i,l)=>`<button class="next" data-go="${i}">${l}</button>`;
+  if(S.step===0){
+    const o=occupancy(Math.round(S.t)),bad=Object.entries(o).filter(([z,l])=>M.zones[z].c&&l.length>M.zones[z].c)[0];
+    key="0"+(bad?bad[0]:"-");
+    html=`<h2>Si cada dron va por su cuenta, chocan</h2><p>Los ${M.drones} drones calculan la misma ruta más corta y salen a la vez. El problema es que casi ninguna zona admite más de uno.</p>
+    <p>${bad?`En <strong>${name(bad[0])}</strong> hay ahora <strong style="color:var(--red)">${bad[1].length} drones y solo ${M.zones[bad[0]].c===1?"cabe uno":"caben "+M.zones[bad[0]].c}</strong>.`:"De momento nadie se ha pasado del límite."}</p><p>Encontrar el camino es fácil. Lo difícil es repartirlo.</p>${next(1,"Ver la solución")}`;
+  }else if(S.step===1){
+    const t=Math.floor(S.t),last=M.starts.findLast(q=>q<=t);key="1"+t;
+    html=`<h2>La altura es el tiempo</h2><p>El suelo es el mapa en este instante. Cada cinta es la ruta que un dron ya ha <strong>reservado</strong>: cuanto más arriba, más tarde ocurre.</p><p>Dos cintas pueden usar la misma zona, pero <strong>a distinta altura</strong>. Así comparten el espacio sin chocar.</p>
+    <p>La línea rosa es el límite de lo que planifican: ${M.window} turnos. Último plan: turno ${last}.</p><ul>${events(t)}</ul>${next(2,"Ver cómo elige un dron")}`;
+  }else if(S.step===2){
+    const {s,n,out}=phase(),rej=s.r.filter(q=>q[0]<n),done=out>=1,mates=M.searches.filter(q=>q.s===s.s).map(q=>q.d);
+    key=["2",S.search,n,done].join();
+    html=`<h2>${done?`D${s.d} ya tiene ruta`:`D${s.d} busca un hueco`}</h2><p>${done?`Turno ${s.s}. Reserva: <strong>${route(s)}</strong>. Los siguientes drones tendrán que respetarlo.`:`Turno ${s.s}. Prueba primero lo que parece llegar antes a la meta. Si otro dron ya reservó ese sitio en ese turno, lo descarta.`}</p>
+    <dl class="nums"><dt style="color:var(--cyan)">${n}</dt><dd>${n===1?"posición probada":"posiciones probadas"} (zona y turno)</dd><dt style="color:var(--red)">${rej.length}</dt><dd>${rej.length===1?"movimiento descartado":"movimientos descartados"}</dd></dl>
+    <ul>${rej.slice(-3).reverse().map(([i,z,why,l])=>{const u=s.x[i][1]+(M.zones[z].k==="restricted"?2:1);return `<li>${l.length?chip(l[0]):`<i style="background:var(--red)">×</i>`}<span>${why===0?(l.some(d=>d>s.d&&mates.includes(d))?`aún no ha planificado: se le guarda ${name(z)}`:`ocupa ${name(z)} en el turno ${u}`):why===1?`usa el paso a ${name(z)}`:`alguien viene de frente desde ${name(z)}`}</span></li>`}).join("")}</ul>
+    <p>Elige otro dron. Los apagados no planifican en este turno.</p><div class="squad">${Array.from({length:M.drones},(_,i)=>i+1).map(d=>`<button data-drone="${d}" aria-pressed="${d===s.d}" ${mates.includes(d)?"":"disabled"} aria-label="Dron ${d}" style="background:${col(d)}">${d}</button>`).join("")}</div>${next(3,"Ver el resultado")}`;
+  }else{
+    const n=delivered(S.t),t=Math.floor(S.t),end=S.t>=M.turns;key="3"+n+(end?"":t);
+    html=`<h2>${end?`${M.drones} drones entregados en ${M.turns} turnos`:"Todos pasan, por turnos"}</h2><p>${M.target-M.turns>0?`El objetivo de este mapa es terminar en ${M.target} turnos o menos. Fly-In lo resuelve en <strong>${M.turns}</strong>, sin superar nunca la capacidad de una zona.`:`Fly-In lo resuelve en <strong>${M.turns}</strong> turnos, justo el límite del mapa, sin superar nunca la capacidad de una zona.`}</p>
+    <dl class="nums"><dt style="color:var(--cyan)">${n}</dt><dd>de ${M.drones} entregados</dd><dt>${M.searches.length}</dt><dd>búsquedas en toda la partida</dd><dt>${M.searches.reduce((a,s)=>a+s.x.length,0).toLocaleString("es-ES")}</dt><dd>posiciones exploradas</dd></dl>
+    <ul>${end?"":events(t)}</ul><p>El algoritmo es WHCA*, de David Silver (2005). Está escrito en Python, sin librerías de búsqueda.</p>${next(0,"Empezar otra vez")}`;
+  }
+  if(key!==panelKey){
+    const f=document.activeElement?.dataset?.drone,goF=document.activeElement?.dataset?.go;
+    $("#side").innerHTML=html;panelKey=key;
+    if(f)$(`[data-drone="${f}"]`)?.focus();if(goF)$(".next")?.focus();
+  }
+}
+function controls(){
+  const srch=S.step===2,total=srch?.7+SEARCH+SHOW:endT(),v=srch?S.st:S.t,seek=$("#seek");
+  seek.max=total;seek.value=v;
+  $("#play").textContent=S.playing?"Pausar":v>=total?"Repetir":"Seguir";
+  $("#clock").textContent=srch?`Búsqueda D${M.searches[S.search].d}`:`Turno ${Math.min(Math.floor(S.t),endT())} de ${endT()}`;
+  document.querySelectorAll("[data-tilt]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.tilt===S.tiltTo));
+}
+
+/* ---------- navegación ---------- */
+function go(step){
+  S.step=step;S.t=0;S.st=0;S.user=0;S.search=step===2?M.best:-1;
+  S.tiltTo=step===1||step===2?1:0;if(calm)S.tilt=S.tiltTo;S.playing=!calm;
+  if(step===1&&M.turns>14){S.t=4}
+  if(calm&&step===2)S.st=99;
+  document.querySelectorAll("nav button").forEach((b,i)=>i===step?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current"));
+  $("#ticks").innerHTML=step===1||step===3?M.starts.map(s=>`<span title="Vuelven a planificar" style="left:${s/M.turns*100}%"></span>`).join(""):"";
+  panelKey="";$("#side").scrollTop=0;
+}
+function load(i){S.map=i;$("#map").value=i;M=DATA.maps[i];layout();go(S.step)}
+$("nav").innerHTML=STEPS.map(([n],i)=>`<button data-go="${i}"><b>${i+1}</b>${n}</button>`).join("");
+$("#map").innerHTML=DATA.maps.map((m,i)=>`<option value="${i}">${m.title} (${m.drones} drones)</option>`).join("");
+$("#map").onchange=e=>load(+e.target.value);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.go)go(+b.dataset.go);
+  else if(b.dataset.tilt){S.tiltTo=+b.dataset.tilt;if(calm)S.tilt=S.tiltTo}
+  else if(b.dataset.drone){const s=M.searches[S.search].s;S.search=M.searches.findIndex(q=>q.s===s&&q.d===+b.dataset.drone);S.st=0;S.playing=true}
+  else if(b.id==="play"){const srch=S.step===2,total=srch?.7+SEARCH+SHOW:endT();
+    if(!S.playing&&(srch?S.st:S.t)>=total){if(srch)S.st=0;else S.t=0}S.playing=!S.playing}
+});
+$("#seek").oninput=e=>{S.playing=false;if(S.step===2)S.st=+e.target.value;else S.t=+e.target.value};
+let drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,S.user];cv.setPointerCapture(e.pointerId);cv.classList.add("drag")};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.classList.remove("drag")};
+cv.onpointermove=e=>{
+  if(drag){S.user=clamp(drag[1]+(e.clientX-drag[0])*.003,-.6,1.1);return}
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=-1,m=R*1.5;
+  M.zones.forEach((_,i)=>{const p=P(world(i)),d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;hit=i}});
+  S.hover=hit;const tip=$("#tip");tip.style.display=hit<0?"none":"block";
+  if(hit>=0){const z=M.zones[hit],kind={normal:"",priority:"Zona preferente. ",restricted:"Entrar cuesta dos turnos. ",blocked:"Zona cerrada. "}[z.k];
+    tip.innerHTML=`<b>${z.n}</b><br>${kind}${z.k==="blocked"?"":z.c?"Capacidad: "+z.c:"Sin límite de drones"}`;
+    tip.style.left=Math.min(x+14,W-tip.offsetWidth-8)+"px";tip.style.top=Math.max(8,y-54)+"px"}
+};
+cv.onpointerleave=()=>{S.hover=-1;$("#tip").style.display="none"};
+
+/* ---------- bucle ---------- */
+function frame(dt){
+  now+=dt*1000;
+  S.tilt+=clamp(S.tiltTo-S.tilt,-dt/1.1,dt/1.1);
+  if(S.playing){
+    if(S.step===2){S.st+=dt;if(S.st>=.7+SEARCH+SHOW){S.st=.7+SEARCH+SHOW;S.playing=false}}
+    else{const v=S.step===3?Math.max(1.6,M.turns/16):S.step===0?1.1:.95;S.t=Math.min(endT(),S.t+dt*v);
+      if(S.t>=endT())S.playing=false}
+  }
+  camera();g.clearRect(0,0,W,H);
+  S.step===2?drawSearch():drawRun();
+  panel();controls();
+}
+window.flyin={S,go,load,frame,manual:false};
+layout();go(0);new ResizeObserver(layout).observe(cv.parentElement);
+let prev=performance.now();
+(function loop(n){const dt=Math.min(.05,Math.max(0,(n-prev)/1000));prev=n;if(!window.flyin.manual)frame(dt);requestAnimationFrame(loop)})(prev);
+</script>
+</body>
+</html>
