@@ -222,29 +222,38 @@ advance **turn by turn together**: a pygame window and an event log in the
 terminal. Both read the recorded simulation; neither computes anything, so
 what they show is exactly what `stdout` says.
 
-**The pygame window.** A deliberately minimal view, made to check the run
-at a glance: white background, `pygame.draw` circles, lines and text, no
-image files.
+**The pygame window.** Everything is drawn with `pygame.draw` primitives
+(lines, polygons, circles, arcs) and text; there are no image files.
+
+It opens on a **mission briefing with a 3-2-1-GO countdown**:
+
+![Mission briefing: 3-2-1-GO countdown](entrega/img/window_briefing.png)
+
+During the simulation, the map shows real-time capacity and drone positions:
 
 ![The pygame window, medium/02 turn 5: two full zones and a drone in the air](entrega/img/window_medium.png)
 
-- The **map is laid out from the file's own coordinates**. Zones are flat
-  pastel circles with a thin outline, colored by `color=` (named colors,
-  `#rrggbb`, or a stable hash-derived hue for any other word) or, without
-  it, by type: gray `normal`, yellow `priority`, orange `restricted`, dark
-  gray with a cross `blocked`, green start and blue goal.
-- Under each zone: its name and `occupied/max_drones`; a full zone turns its
-  outline and label red. The goal shows how many drones have been delivered.
-- **Drones are saturated dots with a dark outline and their number**, so
-  they never blend with a zone of the same hue. They glide between zones
-  with a smooth ease-in/ease-out; a drone flying into a `restricted` zone
-  waits on the middle of its (dashed) connection for its two turns in the
-  air, and a delivered drone shrinks into the goal.
-- One status line at the top: map, turn, delivered count and the keys. At
-  the end it shows the number of turns against the target until a key is
-  pressed.
+- The **map is laid out from the file's own coordinates**. Zones are glowing
+  hexagons whose decoration tells their type: a rotating amber dashed ring
+  for `restricted`, a gold star for `priority`, a red cross for `blocked`,
+  pulsing platforms for the hubs. Colors come from `color=` (named colors,
+  `#rrggbb`, an animated `rainbow`, and a stable hash-derived hue for any
+  other word; very dark colors are lifted so they stay visible).
+- **Capacity pips** above each zone fill up as drones arrive, and a full zone
+  pulses red — that is where the bottleneck is, and why a drone waits.
+- **Drones are small quadcopters** with spinning rotors and fading trails. A
+  drone flying into a `restricted` zone rises, casts a shadow and hovers over
+  its connection for its two turns in the air.
+- Links used in the current turn **light up with a flow in the direction of
+  travel**, in the moving drone's color; links into `restricted` zones are
+  dashed. Deliveries burst into sparks with a "+1", and each WHCA\* replan
+  sends a radar ring across the map.
 
-![Final frame with the turn count](entrega/img/window_complete.png)
+At completion, the **MISSION COMPLETE** card shows the number of turns and
+the moves that were executed: total moves, moves per turn, average delivery
+turn, waits, peak airborne and compute time.
+
+![Mission complete card with metrics](entrega/img/window_complete.png)
 
 - **Keys**: `SPACE` pauses and resumes the animation (the terminal log waits
   for it); `ESC`, `Q` or closing the window removes it at once and the run
@@ -290,9 +299,8 @@ cannot appear.
 
 **Why it helps.** The subject's output says *what* each drone does, not
 *why*. The window shows the constraints behind each decision — full zones,
-two-turn flights, link capacities — on the real layout of the map, with
-nothing else competing for attention. The event log adds what the window
-leaves out (replans, who is holding where) and colors each drone with its
+two-turn flights, link capacities — on the real layout of the map. The
+event log adds who is holding where and colors each drone with its
 own color and a legend, making it easy to track individual drones. Together
 they reveal the *why* of every move, and the log gives the exact per-turn
 detail with the same line as `stdout`, so the two can be checked against each
@@ -346,7 +354,7 @@ and connection after each turn.
   redundant flags), and to check every document against the current code;
 - to prepare the delivery: translate every code comment and docstring to
   English, gather all the documentation in `entrega/` and bring it up to date
-  with the minimal window and `--capacity-info`.
+  with the pygame window and `--capacity-info`.
 
 An earlier version showed the animation in a web browser. It was replaced by
 the pygame window so that every delivered line of code is Python that can be
