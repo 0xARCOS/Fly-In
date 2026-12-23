@@ -33,7 +33,7 @@ canvas.drag{cursor:grabbing}
 .view{position:absolute;right:18px;top:16px;display:flex;border:1px solid var(--line);border-radius:4px;background:var(--deck)}
 .view button{background:none;border:0;padding:7px 13px;font-size:14px;color:var(--soft)}
 .view button[aria-pressed=true]{background:var(--line);color:var(--ink)}
-aside{grid-area:side;border-left:1px solid var(--line);background:var(--deck);padding:24px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+aside{grid-area:side;border-left:1px solid var(--line);background:var(--deck);padding:24px;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:18px}
 h2{font-size:23px;line-height:1.25}
 aside p{color:var(--soft)}
 aside p strong{color:var(--ink);font-weight:700}
@@ -56,17 +56,25 @@ li i{flex:none;width:31px;height:20px;line-height:20px;border-radius:10px;font-s
 .track{position:relative;padding-top:12px}
 .track input{width:100%;accent-color:var(--cyan);display:block;margin:0}
 .track span{position:absolute;top:0;width:3px;height:9px;margin-left:-1px;background:var(--pink);border-radius:1px}
-@media(max-width:860px){
- body{overflow:auto}
- .app{height:auto;grid-template:auto 56vh auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "time" "side"}
- header{flex-wrap:wrap;gap:10px;padding:12px 16px}
+@media(max-width:860px),(max-height:520px){
+ /* La visualización no se mueve nunca: solo se desplaza el texto. */
+ .app{height:100vh;height:100dvh;grid-template:auto minmax(0,46fr) auto minmax(0,54fr)/minmax(0,1fr);grid-template-areas:"top" "stage" "time" "side"}
+ header{flex-wrap:wrap;gap:4px 10px;padding:8px 14px 0}h1{font-size:20px}
  nav{order:3;flex:0 0 100%;min-width:0;justify-content:space-between;gap:0}
- nav button{padding:8px 3px;white-space:nowrap;font-size:13px}nav b{margin-right:4px}
- .pick{margin-left:auto}.pick span{display:none}select{max-width:190px}
- aside{border:0;border-top:1px solid var(--line);padding:20px 16px 32px}
- .time{padding:12px 16px;gap:12px}#clock{min-width:104px;font-size:18px}#play{width:88px}
- .stage{touch-action:pan-y}
+ nav button{padding:7px 3px;white-space:nowrap;font-size:13px}nav b{margin-right:4px}
+ .pick{margin-left:auto}.pick span{display:none}select{max-width:190px;padding:5px 8px}
+ aside{border:0;border-top:1px solid var(--line);padding:14px 16px 0;gap:11px;font-size:15px;line-height:1.42}
+ h2{font-size:20px}.nums dt{font-size:23px}
+ .next{position:sticky;bottom:12px;align-self:stretch;flex:none;box-shadow:0 0 0 12px var(--deck);margin:auto 0 12px}
+ .time{padding:8px 14px;gap:12px}
+ #clock{min-width:104px;font-size:18px}#play{width:84px;padding:6px 0}.view{top:8px;right:10px}.view button{padding:5px 10px;font-size:13px}
 }
+@media(max-height:520px) and (orientation:landscape){
+ .app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 300px;grid-template-areas:"top top" "stage side" "time side"}
+ header{flex-wrap:nowrap;padding:4px 14px 0}nav{order:0;flex:1;justify-content:flex-start;gap:8px}
+ aside{border-top:0;border-left:1px solid var(--line)}
+}
+@media(max-width:360px){nav b{display:none}nav button{font-size:12px}.time{gap:8px}#clock{font-size:16px;min-width:96px}}
 </style>
 </head>
 <body>
@@ -146,10 +154,10 @@ const V={};
 function layout(){
   const r=cv.parentElement.getBoundingClientRect(),q=window.devicePixelRatio||1;
   W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;g.setTransform(q,0,0,q,0,0);
-  const [x0,x1,y0,y1]=M.box,sx=(W-110)/Math.max(1,x1-x0),sy=(H-190)/Math.max(1,y1-y0);
+  const [x0,x1,y0,y1]=M.box,small=W<620||H<420,sx=(W-(small?56:110))/Math.max(1,x1-x0),sy=(H-(small?H*.4:190))/Math.max(1,y1-y0);
   V.cx=(x0+x1)/2;V.cy=(y0+y1)/2;
-  V.kx=Math.min(sx,sy*2.6,190);V.ky=Math.min(sy,V.kx*3,130);
-  R=clamp(Math.min(V.kx,V.ky)*.29,8,21);
+  V.kx=Math.min(sx,sy*2.6,190);V.ky=Math.min(sy,V.kx*3,130);V.small=small;
+  R=clamp(Math.min(V.kx,V.ky)*(small?.4:.29),small?4.5:8,21);
 }
 function camera(){
   const e=S.tilt*S.tilt*(3-2*S.tilt);
@@ -206,7 +214,7 @@ function text(s,x,y,color,size=13,align="center",bold=true){
 function droneIcon(p,d,r,on=true){
   halo(p,col(d),r*3.1,on?1:.35);
   g.strokeStyle=on?"rgba(255,255,255,.62)":cola(d,.5);g.lineWidth=1;
-  if(r>5.5)for(let i=0;i<4;i++){
+  if(r>4.6)for(let i=0;i<4;i++){
     const a=Math.PI/4+i*Math.PI/2,x=p[0]+Math.cos(a)*r*1.42,y=p[1]+Math.sin(a)*r*1.3;
     const b=now*.02*(i%2?1:-1)+i;
     g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(x,y);g.stroke();
@@ -272,7 +280,7 @@ function drawRun(){
   if(V.e>.08&&!alone())for(let d=1;d<=M.drones;d++)if(M.done[d]>t)ribbon(d,t,activePlan(d,t),V.e*.9,1.7);
   if(!alone())for(const s of M.starts){const a=t-s;if(a>=0&&a<.75&&t>0){
     const p=P([0,0]);g.globalAlpha=(1-a/.75)*.55;g.beginPath();g.ellipse(p[0],p[1],W*.6*a/.75,W*.6*a/.75*V.sin,0,0,TAU);g.strokeStyle=C.pink;g.lineWidth=2;g.stroke();g.globalAlpha=1}}
-  const r=clamp(R*.74,5.6,11);
+  const r=clamp(R*.74,V.small?4.2:5.6,11);
   for(let d=M.drones;d>0;d--){
     const k=alone()?M.lone:M.path[d],end=alone()?M.loneEnd:M.done[d];
     if(t>=end&&!(alone()))continue;
@@ -349,6 +357,15 @@ function route(s){
   for(const [n] of s.p){if(n===z)w++;else{flush();out.push(n===M.goal?"la meta":name(n));z=n}}
   flush();return out.join(", ");
 }
+/* Cambia solo los bloques distintos: los botones no se recrean ni pierden el toque. */
+let blocks=[];
+function render(html){
+  const side=$("#side"),t=document.createElement("template");t.innerHTML=html;
+  const fresh=[...t.content.children],text=fresh.map(n=>n.outerHTML);
+  if(text.length!==blocks.length)side.replaceChildren(...fresh);
+  else fresh.forEach((n,i)=>{if(text[i]!==blocks[i])side.children[i].replaceWith(n)});
+  blocks=text;
+}
 function panel(){
   let key,html;const next=(i,l)=>`<button class="next" data-go="${i}">${l}</button>`;
   if(S.step===0){
@@ -365,8 +382,8 @@ function panel(){
     key=["2",S.search,n,done].join();
     html=`<h2>${done?`D${s.d} ya tiene ruta`:`D${s.d} busca un hueco`}</h2><p>${done?`Turno ${s.s}. Reserva: <strong>${route(s)}</strong>. Los siguientes drones tendrán que respetarlo.`:`Turno ${s.s}. Prueba primero lo que parece llegar antes a la meta. Si otro dron ya reservó ese sitio en ese turno, lo descarta.`}</p>
     <dl class="nums"><dt style="color:var(--cyan)">${n}</dt><dd>${n===1?"posición probada":"posiciones probadas"} (zona y turno)</dd><dt style="color:var(--red)">${rej.length}</dt><dd>${rej.length===1?"movimiento descartado":"movimientos descartados"}</dd></dl>
-    <ul>${rej.slice(-3).reverse().map(([i,z,why,l])=>{const u=s.x[i][1]+(M.zones[z].k==="restricted"?2:1);return `<li>${l.length?chip(l[0]):`<i style="background:var(--red)">×</i>`}<span>${why===0?(l.some(d=>d>s.d&&mates.includes(d))?`aún no ha planificado: se le guarda ${name(z)}`:`ocupa ${name(z)} en el turno ${u}`):why===1?`usa el paso a ${name(z)}`:`alguien viene de frente desde ${name(z)}`}</span></li>`}).join("")}</ul>
-    <p>Elige otro dron. Los apagados no planifican en este turno.</p><div class="squad">${Array.from({length:M.drones},(_,i)=>i+1).map(d=>`<button data-drone="${d}" aria-pressed="${d===s.d}" ${mates.includes(d)?"":"disabled"} aria-label="Dron ${d}" style="background:${col(d)}">${d}</button>`).join("")}</div>${next(3,"Ver el resultado")}`;
+    <p>Elige otro dron. Los apagados no planifican en este turno.</p><div class="squad">${Array.from({length:M.drones},(_,i)=>i+1).map(d=>`<button data-drone="${d}" aria-pressed="${d===s.d}" ${mates.includes(d)?"":"disabled"} aria-label="Dron ${d}" style="background:${col(d)}">${d}</button>`).join("")}</div>
+    <ul>${rej.slice(-3).reverse().map(([i,z,why,l])=>{const u=s.x[i][1]+(M.zones[z].k==="restricted"?2:1);return `<li>${l.length?chip(l[0]):`<i style="background:var(--red)">×</i>`}<span>${why===0?(l.some(d=>d>s.d&&mates.includes(d))?`aún no ha planificado: se le guarda ${name(z)}`:`ocupa ${name(z)} en el turno ${u}`):why===1?`usa el paso a ${name(z)}`:`alguien viene de frente desde ${name(z)}`}</span></li>`}).join("")}</ul>${next(3,"Ver el resultado")}`;
   }else{
     const n=delivered(S.t),t=Math.floor(S.t),end=S.t>=M.turns;key="3"+n+(end?"":t);
     html=`<h2>${end?`${M.drones} drones entregados en ${M.turns} turnos`:"Todos pasan, por turnos"}</h2><p>${M.target-M.turns>0?`El objetivo de este mapa es terminar en ${M.target} turnos o menos. Fly-In lo resuelve en <strong>${M.turns}</strong>, sin superar nunca la capacidad de una zona.`:`Fly-In lo resuelve en <strong>${M.turns}</strong> turnos, justo el límite del mapa, sin superar nunca la capacidad de una zona.`}</p>
@@ -375,8 +392,8 @@ function panel(){
   }
   if(key!==panelKey){
     const f=document.activeElement?.dataset?.drone,goF=document.activeElement?.dataset?.go;
-    $("#side").innerHTML=html;panelKey=key;
-    if(f)$(`[data-drone="${f}"]`)?.focus();if(goF)$(".next")?.focus();
+    render(html);panelKey=key;
+    if(f)$(`[data-drone="${f}"]`)?.focus({preventScroll:true});if(goF)$(".next")?.focus({preventScroll:true});
   }
 }
 function controls(){
