@@ -5,7 +5,7 @@ MAP         ?= maps/valid/linear.txt
 ARGS        ?=
 
 .DEFAULT_GOAL := install
-.PHONY: install run capacity bench debug lint lint-strict test clean
+.PHONY: install run capacity bench showcase debug lint lint-strict test clean
 
 install:
 	python3 -m venv $(VENV)
@@ -20,6 +20,9 @@ capacity:
 
 bench:
 	$(PYTHON) -m fly_in.benchmarks
+
+showcase:
+	$(PYTHON) -m showcase.export
 
 debug:
 	$(PYTHON) -m pdb -m fly_in.main $(MAP)
